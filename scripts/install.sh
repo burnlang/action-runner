@@ -6,6 +6,10 @@ REPO="burnlang/burn"
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 mkdir -p "$BURN_DIR"
+if [ -f "$BURN_DIR/bin/burn" ] || [ -f "$BURN_DIR/bin/burn.exe" ]; then
+    echo "Burn is already installed in $BURN_DIR"
+    exit 0
+fi
 
 sha256() {
     if command -v sha256sum >/dev/null 2>&1; then

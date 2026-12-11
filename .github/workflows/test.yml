@@ -33,11 +33,19 @@ jobs:
           burn build hello.bn -o hello
           ./hello | grep -q "hello from Burn 42"
           burnfmt --check hello.bn
-      - name: A second run comes from the cache
-        uses: ./
-        id: again
-      - run: test "${{ steps.again.outputs.cache-hit }}" = true
-        shell: bash
+
+  cached:
+    name: A later job gets Burn from the cache
+    needs: release
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./
+        id: burn
+      - shell: bash
+        run: |
+          test "${{ steps.burn.outputs.cache-hit }}" = true
+          burn --version
 
   source:
     name: Built from master
