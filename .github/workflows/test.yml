@@ -1,0 +1,68 @@
+name: Test
+
+on:
+  push:
+  pull_request:
+  schedule:
+    - cron: "17 5 * * 1"
+
+jobs:
+  release:
+    name: Latest release on ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, macos-13]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./
+        id: burn
+      - name: The outputs describe the install
+        shell: bash
+        run: |
+          test -n "${{ steps.burn.outputs.version }}"
+          test "${{ steps.burn.outputs.source }}" = release
+          test -d "${{ steps.burn.outputs.path }}/bin"
+      - name: Run, build and test a program
+        shell: bash
+        run: |
+          mkdir -p demo && cd demo
+          printf 'fun main() {\n    print("hello from Burn", 6 * 7)\n}\n' > hello.bn
+          burn hello.bn | grep -q "hello from Burn 42"
+          burn build hello.bn -o hello
+          ./hello | grep -q "hello from Burn 42"
+          burnfmt --check hello.bn
+      - name: A second run comes from the cache
+        uses: ./
+        id: again
+      - run: test "${{ steps.again.outputs.cache-hit }}" = true
+        shell: bash
+
+  source:
+    name: Built from master
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./
+        id: burn
+        with:
+          version: master
+      - shell: bash
+        run: |
+          test "${{ steps.burn.outputs.source }}" = source
+          printf 'fun main() {\n    print(len([1, 2, 3]))\n}\n' > t.bn
+          burn t.bn | grep -qx 3
+
+  pinned:
+    name: A pinned release without the cache
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./
+        id: burn
+        with:
+          version: 26.1.0-experimental-9
+          cache: "false"
+      - shell: bash
+        run: test "${{ steps.burn.outputs.version }}" = 26.1.0-experimental-9

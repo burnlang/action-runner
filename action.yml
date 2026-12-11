@@ -1,0 +1,73 @@
+name: Set up Burn
+description: Install the Burn toolchain (burn, burni, burnc, burn-lsp, bvm and burnfmt) and put it on PATH.
+author: burnlang
+branding:
+  icon: zap
+  color: orange
+
+inputs:
+  version:
+    description: >-
+      Which Burn to install: `latest` (the newest release), a release such as `26.1.0-experimental-9`, or a branch,
+      tag or commit of burnlang/burn to build from source, such as `master`.
+    required: false
+    default: latest
+  cache:
+    description: Keep the toolchain in the Actions cache, so that later runs skip the download or the build.
+    required: false
+    default: "true"
+  token:
+    description: The token used to ask GitHub for the releases of burnlang/burn.
+    required: false
+    default: ${{ github.token }}
+
+outputs:
+  version:
+    description: The version that `burn --version` reports.
+    value: ${{ steps.finish.outputs.version }}
+  path:
+    description: The folder the toolchain is installed in; its `bin` folder is on PATH.
+    value: ${{ steps.resolve.outputs.dir }}
+  source:
+    description: "`release` when a release was downloaded, `source` when Burn was built from source."
+    value: ${{ steps.resolve.outputs.kind }}
+  cache-hit:
+    description: Whether the toolchain came from the Actions cache.
+    value: ${{ steps.cache.outputs.cache-hit == 'true' }}
+
+runs:
+  using: composite
+  steps:
+    - name: Find the Burn to install
+      id: resolve
+      shell: bash
+      env:
+        BURN_VERSION: ${{ inputs.version }}
+        GH_TOKEN: ${{ inputs.token }}
+      run: bash "$GITHUB_ACTION_PATH/scripts/resolve.sh"
+
+    - name: Restore Burn from the cache
+      id: cache
+      if: inputs.cache == 'true'
+      uses: actions/cache@v4
+      with:
+        path: ${{ steps.resolve.outputs.dir }}
+        key: ${{ steps.resolve.outputs.key }}
+
+    - name: Install Burn
+      if: steps.cache.outputs.cache-hit != 'true'
+      shell: bash
+      env:
+        BURN_KIND: ${{ steps.resolve.outputs.kind }}
+        BURN_TAG: ${{ steps.resolve.outputs.tag }}
+        BURN_REF: ${{ steps.resolve.outputs.ref }}
+        BURN_ASSET: ${{ steps.resolve.outputs.asset }}
+        BURN_DIR: ${{ steps.resolve.outputs.dir }}
+      run: bash "$GITHUB_ACTION_PATH/scripts/install.sh"
+
+    - name: Put Burn on PATH
+      id: finish
+      shell: bash
+      env:
+        BURN_DIR: ${{ steps.resolve.outputs.dir }}
+      run: bash "$GITHUB_ACTION_PATH/scripts/finish.sh"
