@@ -32,7 +32,7 @@ jobs:
           burn hello.bn | grep -q "hello from Burn 42"
           burn build hello.bn -o hello
           ./hello | grep -q "hello from Burn 42"
-          burnfmt --check hello.bn
+          burn fmt --check hello.bn
 
   cached:
     name: A later job gets Burn from the cache
