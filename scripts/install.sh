@@ -35,7 +35,15 @@ if [ "$BURN_KIND" = release ]; then
             if command -v unzip >/dev/null 2>&1; then
                 unzip -q "$work/$BURN_ASSET" -d "$work/out"
             else
-                pwsh -NoProfile -Command "Expand-Archive -Path '$work/$BURN_ASSET' -DestinationPath '$work/out'"
+                zip="$work/$BURN_ASSET"
+                out="$work/out"
+                if command -v cygpath >/dev/null 2>&1; then
+                    zip=$(cygpath -w "$zip")
+                    out=$(cygpath -w "$out")
+                fi
+                ps=pwsh
+                command -v pwsh >/dev/null 2>&1 || ps=powershell
+                "$ps" -NoProfile -Command "Expand-Archive -LiteralPath '$zip' -DestinationPath '$out'"
             fi
             ;;
         *)
