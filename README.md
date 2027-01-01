@@ -18,7 +18,7 @@ programs.
 
 | Input | Default | What it does |
 | --- | --- | --- |
-| `version` | `latest` | `latest` for the newest release, a release such as `26.1.0-experimental-9`, or a branch, tag or commit of burnlang/burn to build from source, such as `master` |
+| `version` | `latest` | `latest` for the newest stable release, a release such as `26.1.0-experimental-9`, or a branch, tag or commit of burnlang/burn to build from source, such as `master` |
 | `cache` | `true` | keep the toolchain in the Actions cache, so that later runs skip the download or the build |
 | `token` | `${{ github.token }}` | the token used to ask GitHub for the releases of burnlang/burn |
 

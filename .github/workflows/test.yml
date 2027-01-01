@@ -23,6 +23,7 @@ jobs:
         run: |
           test -n "${{ steps.burn.outputs.version }}"
           test "${{ steps.burn.outputs.source }}" = release
+          case "${{ steps.burn.outputs.version }}" in *experimental*) echo "latest is a pre-release"; exit 1 ;; esac
           test -d "${{ steps.burn.outputs.path }}/bin"
       - name: Run, build and test a program
         shell: bash
