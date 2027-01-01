@@ -46,8 +46,12 @@ tag=""
 ref=""
 if [ "$version" = latest ]; then
     list=$(api "$API/releases?per_page=20")
-    tags=$(printf '%s\n' "$list" | grep -E '"tag_name"|"draft"' | paste - - | grep '"draft": *false' | sed -E 's/.*"tag_name": *"([^"]+)".*/\1/')
-    for t in $tags; do
+    published=$(printf '%s\n' "$list" | grep -E '"tag_name"|"draft"|"prerelease"' | paste - - - | grep '"draft": *false' || true)
+    tags_of() {
+        printf '%s\n' "$published" | grep "\"prerelease\": *$1" | sed -E 's/.*"tag_name": *"([^"]+)".*/\1/' || true
+    }
+    # Pre-releases only count while there is no stable release for this runner.
+    for t in $(tags_of false) $(tags_of true); do
         if [ -n "$(release_with_asset "$t")" ]; then
             kind=release
             tag="$t"
